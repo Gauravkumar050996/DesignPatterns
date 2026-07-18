@@ -1,23 +1,20 @@
 #include <iostream>
 
-
-class Vehicle
+class DriveStrategy
 {
 public:
-    virtual void Drive() {
+    virtual void Drive() = 0;
+};
+
+class NormalDriveStrategy : public DriveStrategy
+{
+public:
+    void Drive() override {
         std::cout << "Driving a normal vehicle" << std::endl;
     }
-
 };
 
-
-class NormalCar : public Vehicle
-{
-public:
-    
-};
-
-class SportsCar : public Vehicle
+class SpecializedDriveStrategy : public DriveStrategy
 {
 public:
     void Drive() override {
@@ -25,23 +22,49 @@ public:
     }
 };
 
+
+class Vehicle
+{
+DriveStrategy* driveStrategy;
+public:
+   Vehicle(DriveStrategy* strategy) : driveStrategy(strategy) {}
+   
+   void Drive() {
+       driveStrategy->Drive();
+   }
+
+};
+
+
+
+
+class NormalCar : public Vehicle
+{
+public:
+    NormalCar() : Vehicle(new NormalDriveStrategy()) {}
+};
+
+class SportsCar : public Vehicle
+{
+public:
+    SportsCar() : Vehicle(new SpecializedDriveStrategy()) {}
+};
+
 class offRoadVehicle : public Vehicle
 {
 public:
-    void Drive() override {
-        std::cout << "Driving an specialized vehicle" << std::endl;
-    }
+    offRoadVehicle() : Vehicle(new SpecializedDriveStrategy()) {}
 };
 
 int main()
 {
-    NormalCar normalCar;
-    SportsCar sportsCar;
-    offRoadVehicle offRoadVehicle;
+    Vehicle* normalCar = new NormalCar();
+    Vehicle* sportsCar = new SportsCar();
+    Vehicle* offRoadCar = new offRoadVehicle();
 
-    normalCar.Drive();
-    sportsCar.Drive();
-    offRoadVehicle.Drive();
+    normalCar->Drive();
+    sportsCar->Drive();
+    offRoadCar->Drive();
 
     return 0;
 }
