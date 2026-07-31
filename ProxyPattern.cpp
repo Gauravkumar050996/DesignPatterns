@@ -1,79 +1,82 @@
-#include<iostream>
-#include<string>
+#include <iostream>
+#include <memory>
+#include <string>
 
-using namespace std;
+// Proxy Pattern: a proxy implements the same interface as the real object and
+// controls access to it. This example is a protection proxy.
 
-//Proxy Pattern is a structural design pattern that provides an object representing another object.
-
-class Employee {
-public: 
-    virtual void showEmployeeDetails(const string& user) = 0;
-    virtual void setEmployeeDetails(const string& user) = 0;
-    virtual void createEmployee(const string& user) = 0;
-    virtual ~Employee() = default;
-};
-
-
-class RealEmployee : public Employee {  //IS-A relationship with Employee class
+class EmployeeService {
 public:
-    void showEmployeeDetails(const string& user) override {
-        cout << "Showing Employee Details: " << endl;
-    }           
-    void setEmployeeDetails(const string& user) override {
-        
-        cout<< "Setting Employee Details: "<<endl;
+    virtual ~EmployeeService() = default;
+
+    virtual void showEmployeeDetails() const = 0;
+    virtual void setEmployeeDetails() = 0;
+    virtual void createEmployee() = 0;
+};
+
+class RealEmployeeService final : public EmployeeService {
+public:
+    void showEmployeeDetails() const override {
+        std::cout << "Showing employee details.\n";
     }
-    void createEmployee(const string& user) override {
-        cout << "Creating Employee: " <<endl;
+
+    void setEmployeeDetails() override {
+        std::cout << "Setting employee details.\n";
+    }
+
+    void createEmployee() override {
+        std::cout << "Creating employee.\n";
     }
 };
 
-class EmployeeProxy : public Employee {  //IS-A relationship with Employee class
+class EmployeeServiceProxy final : public EmployeeService {
+public:
+    explicit EmployeeServiceProxy(std::string user)
+        : user_(std::move(user)), service_(std::make_unique<RealEmployeeService>()) {}
+
+    void showEmployeeDetails() const override {
+        if (!isAdmin()) {
+            deny("view employee details");
+            return;
+        }
+        service_->showEmployeeDetails();
+    }
+
+    void setEmployeeDetails() override {
+        if (!isAdmin()) {
+            deny("set employee details");
+            return;
+        }
+        service_->setEmployeeDetails();
+    }
+
+    void createEmployee() override {
+        if (!isAdmin()) {
+            deny("create an employee");
+            return;
+        }
+        service_->createEmployee();
+    }
+
 private:
-    RealEmployee* realEmployee;  //HAS -A relationship with RealEmployee class
-public:
+    bool isAdmin() const { return user_ == "admin"; }
 
-    EmployeeProxy() { 
-        realEmployee = new RealEmployee();
-    }
-    void showEmployeeDetails(const string& user) override {
-        
-        if(user != "admin") {
-            cout << "Access Denied: You do not have permission to view employee details." << endl;
-            return;
-        }
-        
-        realEmployee->showEmployeeDetails(user);
+    static void deny(const std::string& action) {
+        std::cout << "Access denied: you do not have permission to " << action << ".\n";
     }
 
-    void createEmployee(const string& user) override {
-        
-        if(user != "admin") {
-            cout << "Access Denied: You do not have permission to set employee details." << endl;
-            return;
-        }
-        
-        realEmployee->createEmployee(user);
-    }
-    
-
-    void setEmployeeDetails(const string& user) override {
-        
-         if(user != "admin" || user.empty()) {
-            cout << "Access Denied: You do not have permission to create employee." << endl;
-            return;
-        }
-        
-        realEmployee->setEmployeeDetails(user);
-    }  
-
+    std::string user_;
+    std::unique_ptr<EmployeeService> service_;
 };
-    
 
 int main() {
+    EmployeeServiceProxy admin("admin");
+    admin.createEmployee();
+    admin.showEmployeeDetails();
+    admin.setEmployeeDetails();
 
-      Employee* employee = new EmployeeProxy();
-      employee->createEmployee("admin");
-      employee->showEmployeeDetails("admin");
-      employee->showEmployeeDetails("non-admin");
+    EmployeeServiceProxy guest("guest");
+    guest.showEmployeeDetails();
+
+    return 0;
 }
